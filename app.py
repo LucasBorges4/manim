@@ -5,8 +5,6 @@ Recebe parâmetros de templates, gera código Python, executa Manim e retorna o 
 import os
 import re
 import shutil
-import subprocess
-import tempfile
 import uuid
 from pathlib import Path
 
@@ -21,67 +19,39 @@ from manim_snippets import (
     manifest_for_ai as snippets_manifest_for_ai, CATEGORIES,
 )
 from manim_compiler import compile_video, parse_intent
+from fabrica import config as fabrica_config, render
+from fabrica.web import bp as fabrica_bp
 
 SCENE_RE = re.compile(r"class\s+([A-Za-z_]\w*)\s*\(\s*Scene\s*\)\s*:")
-QUALITY_DIR = {"l": "480p15", "m": "720p30", "h": "1080p60"}
+QUALITIES = ("l", "m", "h")
 
 
 def _run_manim(code: str, scene: str, quality: str):
     """Executa Manim em diretório isolado e retorna (success, payload, status_code)."""
-    if quality not in QUALITY_DIR:
+    if quality not in QUALITIES:
         quality = "l"
 
     job_id = uuid.uuid4().hex[:12]
     work_dir = RENDERS_DIR / job_id
-    work_dir.mkdir(parents=True, exist_ok=True)
-    script_path = work_dir / "scene.py"
-    script_path.write_text(code, encoding="utf-8")
-
-    cmd = [
-        "manim", "-q" + quality,
-        "--media_dir", str(work_dir / "media"),
-        "--disable_caching", "--format=mp4",
-        str(script_path), scene,
-    ]
-
     try:
-        try:
-            result = subprocess.run(
-                cmd, capture_output=True, text=True,
-                timeout=180, cwd=str(work_dir),
-            )
-        except subprocess.TimeoutExpired:
-            return False, {"error": "Renderização excedeu o tempo limite (3 min)."}, 504
-
-        if result.returncode != 0:
-            log = (result.stderr or "") + "\n" + (result.stdout or "")
-            log_tail = "\n".join(log.strip().splitlines()[-50:])
-            return False, {"error": "Falha ao renderizar Manim.", "log": log_tail}, 500
-
-        video_dir = work_dir / "media" / "videos" / "scene" / QUALITY_DIR[quality]
-        if not video_dir.exists():
-            candidates = list((work_dir / "media" / "videos" / "scene").glob("*"))
-            video_dir = candidates[0] if candidates else None
-        if not video_dir or not video_dir.exists():
-            return False, {"error": "Arquivo de vídeo não encontrado após render."}, 500
-
-        mp4_files = [f for f in video_dir.glob("*.mp4")]
-        if not mp4_files:
-            return False, {"error": "Nenhum mp4 gerado."}, 500
-        preferred = [f for f in mp4_files if f.stem == scene]
-        mp4 = preferred[0] if preferred else mp4_files[0]
-
+        # O código vem do usuário: roda em container sem rede nem acesso ao servidor.
+        r = render.renderizar(work_dir, code, quality, "video", classe=scene, prazo=180)
+        if not r["ok"]:
+            log = "\n".join([r["erro"], *r.get("onde", [])])
+            return False, {"error": "Falha ao renderizar Manim.", "log": log}, 500
         public_name = f"{job_id}.mp4"
-        shutil.copy(mp4, RENDERS_DIR / public_name)
+        shutil.copy(work_dir / "video.mp4", RENDERS_DIR / public_name)
         return True, {"video_url": f"/renders/{public_name}", "scene": scene}, 200
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
+
 
 APP_DIR = Path(__file__).parent.resolve()
 RENDERS_DIR = APP_DIR / "renders"
 RENDERS_DIR.mkdir(exist_ok=True)
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
+app.register_blueprint(fabrica_bp)
 
 
 @app.route("/")
@@ -210,7 +180,7 @@ def api_snippets_list():
 @app.route("/api/snippets/manifest", methods=["GET"])
 def api_snippets_manifest():
     """Manifesto completo otimizado para consumo por IA."""
-    return jsonify(manifest_for_ai())
+    return jsonify(snippets_manifest_for_ai())
 
 
 @app.route("/api/snippets/<snippet_id>", methods=["GET"])
@@ -265,10 +235,9 @@ def api_compiler_generate():
     """Gera código Manim a partir de linguagem natural."""
     data = request.get_json(force=True)
     prompt = data.get("prompt", "")
-    output_file = data.get("output_file")
     if not prompt:
         return jsonify({"error": "Campo 'prompt' é obrigatório."}), 400
-    code = compile_video(prompt, output_file=output_file)
+    code = compile_video(prompt)
     template_id, params = parse_intent(prompt)
     return jsonify({"code": code, "template_id": template_id, "params": params})
 
@@ -300,11 +269,20 @@ def api_compiler_export():
     filename = data.get("filename", "scene.py")
     if not prompt:
         return jsonify({"error": "Campo 'prompt' é obrigatório."}), 400
+    # Só o nome do arquivo, sempre .py e sempre na pasta de exportação.
+    nome = Path(str(filename)).name
+    if not re.fullmatch(r"[\w-][\w.-]*\.py", nome):
+        return jsonify({"error": "Nome de arquivo inválido; use algo como cena.py."}), 400
     code = compile_video(prompt)
-    filepath = Path(filename)
+    pasta = fabrica_config.DADOS / "exportados"
+    pasta.mkdir(parents=True, exist_ok=True)
+    filepath = pasta / nome
     filepath.write_text(code, encoding="utf-8")
     return jsonify({"file": str(filepath), "code": code})
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    host = os.environ.get("HOST", "127.0.0.1")
+    if host not in ("127.0.0.1", "localhost") and not fabrica_config.TOKEN:
+        raise SystemExit("Defina FABRICA_TOKEN para abrir o servidor fora desta máquina.")
+    app.run(host=host, port=int(os.environ.get("PORT", 5000)), debug=False)

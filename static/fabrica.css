@@ -1,0 +1,21 @@
+:root{color-scheme:dark;--fundo:#12161c;--painel:#1b212a;--linha:#323c49;--texto:#e8ecf1;--fraco:#a2aebc;--acao:#58c4dd;--ruim:#ff8a80;--bom:#83c167}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;padding:16px 24px;border-bottom:1px solid var(--linha)}
+h1{font-size:20px;margin:0}header p{margin:0;color:var(--fraco);flex:1}a{color:var(--acao)}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:32px;padding:24px;max-width:1300px;margin:auto}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+form{display:grid;gap:12px}label{display:grid;gap:4px;font-size:14px;color:var(--fraco)}
+.linha{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input,select,textarea{width:100%;font:inherit;color:var(--texto);background:var(--painel);border:1px solid var(--linha);border-radius:6px;padding:8px}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--linha);background:var(--painel);color:var(--texto);cursor:pointer}
+form>button{background:var(--acao);border-color:var(--acao);color:#08222a;font-weight:600}
+button:disabled{opacity:.5}:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
+#erro,.erro{color:var(--ruim);margin:0;overflow-wrap:anywhere}#erro:empty{display:none}
+ul,ol{list-style:none;padding:0;margin:20px 0}#lista button{width:100%;text-align:left;margin-bottom:6px;display:grid}
+#lista [aria-current=true]{border-color:var(--acao)}small,.vazio{color:var(--fraco)}
+.pronto{color:var(--bom)}.falhou{color:var(--ruim)}
+video{width:100%;border-radius:6px;background:#000}h2{font-size:22px;margin:0 0 4px;text-wrap:balance}h3{font-size:16px;margin:24px 0 0}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+#detalhe li{padding:12px 0;border-top:1px solid var(--linha);overflow-wrap:anywhere}
+.topo{display:flex;justify-content:space-between;gap:12px;align-items:start}
