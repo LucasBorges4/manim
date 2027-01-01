@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fábrica de vídeos</title>
+<link rel="stylesheet" href="/static/fabrica.css">
+</head>
+<body>
+<header>
+  <h1>Fábrica de vídeos</h1>
+  <p id="resumo" aria-live="polite"></p>
+  <a href="/">Estúdio manual</a>
+</header>
+<main>
+  <section>
+    <form id="novo">
+      <label>Tema do vídeo
+        <textarea name="tema" required maxlength="3000" rows="3" placeholder="Ex.: por que a soma dos ângulos de um triângulo é 180 graus"></textarea></label>
+      <label>Público
+        <input name="publico" value="estudantes do ensino médio" maxlength="200"></label>
+      <div class="linha">
+        <label>Duração (s) <input name="duracao" type="number" min="20" max="600" value="75" required></label>
+        <label>Qualidade <select name="qualidade"><option value="l">480p</option><option value="m" selected>720p</option><option value="h">1080p</option></select></label>
+      </div>
+      <button>Produzir vídeo</button>
+      <p id="erro" role="alert"></p>
+    </form>
+    <ul id="lista"></ul>
+  </section>
+  <section id="detalhe"><p class="vazio">Escolha um vídeo para ver as cenas e o resultado.</p></section>
+</main>
+<script src="/static/fabrica.js"></script>
+</body>
+</html>
