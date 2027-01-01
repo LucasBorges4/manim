@@ -18,7 +18,7 @@ Tudo fica em SQLite (`dados/fabrica.db`) e arquivos (`dados/videos/<id>/`). Uma 
 
 ## Começar
 
-Precisa de Docker, Python 3.11+ e Flask (`pip install -r requirements.txt`).
+Precisa de Docker, Python 3.11+ e Flask (`pip install flask`). O Manim, o LaTeX e o ffmpeg ficam dentro da imagem; o `requirements.txt` só serve para rodar as cenas antigas fora dela.
 
 ```bash
 export OPENROUTER_API_KEY=...        # crie com limite de gasto zero
