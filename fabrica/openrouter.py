@@ -96,13 +96,16 @@ def _vaga_no_minuto():
         time.sleep(max(1, r["m"] + 60 - time.time()))
 
 
-def conversar(papel, mensagens, ferramentas=None, video="", obrigar=None, max_tokens=24000, prazo=420, rodadas=3):
-    """Devolve (mensagem do assistente, modelo). Troca de modelo sozinho em caso de falha."""
+def conversar(papel, mensagens, ferramentas=None, video="", obrigar=None, max_tokens=24000, prazo=420, rodadas=3, evitar=""):
+    """Devolve (mensagem do assistente, modelo). Troca de modelo sozinho em caso de falha.
+
+    `evitar` vai para o fim da lista: quem escreveu não deve ser o revisor, se houver outro."""
     vivos = {m["id"]: m for m in modelos_gratuitos()}
     lista = [m for m in config.MODELOS[papel] if m.endswith(":free") and m in vivos
              and (papel != "visao" or vivos[m]["imagem"])]
     if not lista:  # a oferta gratuita muda com frequência: usa o que houver
         lista = [i for i, m in vivos.items() if m["ferramentas"] and (papel != "visao" or m["imagem"])][:5]
+    lista.sort(key=lambda m: m == evitar)
     ultimo = "nenhum modelo gratuito disponível"
     for rodada in range(rodadas):
         for modelo in lista:

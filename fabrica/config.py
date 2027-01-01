@@ -30,5 +30,6 @@ MODELOS = {
     "roteiro": _lista("ROTEIRO", [_GLM, _ULTRA, _VL, _INTELLECT, _PARTICLE]),
     "parecer": _lista("PARECER", [_VL, _INTELLECT, _ULTRA, _GLM]),
     "codigo": _lista("CODIGO", [_PARTICLE, _GLM, _INTELLECT, _VL, _ULTRA]),
-    "visao": _lista("VISAO", [_VL, _GEMMA, _PARTICLE]),
+    "visao": _lista("VISAO", [_VL, _GEMMA, "google/gemma-4-26b-a4b-it:free",
+                              "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", _PARTICLE]),
 }

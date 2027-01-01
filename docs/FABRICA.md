@@ -10,7 +10,7 @@ tema → roteiro → parecer técnico → narração → código Manim ⇄ rende
 |---|---|
 | Roteiro | Um modelo escreve cenas e falas; outro refaz as contas e devolve os erros para correção. |
 | Narração | Piper, voz brasileira "faber", roda no próprio servidor. Vem antes da animação, que assim recebe os tempos reais das falas. |
-| Cena | O modelo programa por ferramentas e recebe de volta erros do código, problemas de layout medidos (texto fora do quadro, sobreposição, forma cortada), atraso em relação à fala e a opinião de um modelo que enxerga os quadros. |
+| Cena | O modelo programa por ferramentas e recebe de volta erros do código, problemas de layout medidos (texto fora do quadro, sobreposto ou atravessado por linha, forma cortada, tela vazia), atraso em relação à fala e a opinião de um modelo que enxerga os quadros. |
 | Reserva | Se nenhuma versão rodar, entra uma cena simples com os pontos principais. O vídeo sai, e a cena fica marcada como "versão simples". |
 | Montagem | ffmpeg junta vídeo, voz com volume normalizado e legendas (`.srt`, `.vtt` e embutida). |
 
@@ -58,6 +58,12 @@ Para criar uma ferramenta, decore uma função em `fabrica/ferramentas.py` com `
 | `FABRICA_RESERVA_DIARIA` | 20 | chamadas que a fábrica deixa sobrando no dia |
 | `FABRICA_DADOS` | `dados/` | onde guardar tudo |
 | `FABRICA_TOKEN` | vazio | senha da API; obrigatória se `HOST` não for local |
+
+## Limites conhecidos
+
+- **Assista antes de publicar.** O revisor visual pega muitos erros, mas não todos. Num teste ele aprovou uma tangente que não tocava a curva; depois disso a revisão passou a exigir conferência item a item, e retas e quadrados têm funções prontas. Para consertar uma cena, use `regerar_cena` com a instrução.
+- **O tempo varia.** Modelos gratuitos ficam congestionados (erro 429). A fábrica troca de modelo e espera; nos nossos testes, um vídeo de 40 a 55 s levou de 6 a 14 minutos.
+- Se nenhum modelo com visão responder, a cena segue com o aviso "Cena sem revisão visual".
 
 ## Segurança
 

@@ -25,13 +25,14 @@ class Cena(CenaNarrada):
 - Título na faixa do topo (y > 2,8). Conteúdo entre -3,2 e 2,5. Divida em coluna da esquerda (desenho) e da direita (fórmulas).
 - Monte o desenho inteiro num VGroup e ajuste: `g.scale_to_fit_height(4.8)`; `g.move_to(LEFT*3 + DOWN*0.3)`. Faça isso ANTES de criar rótulos ou tirar coordenadas.
 - Use o espaço: o desenho principal deve ter pelo menos 4,5 de altura ou 6 de largura. Sem nada à direita, centralize-o.
-- Posicione por relação (`next_to`, `arrange`, `align_to`), não por coordenada solta. Textos nunca se sobrepõem.
+- Posicione por relação (`next_to`, `arrange`, `align_to`), não por coordenada solta. Textos nunca se sobrepõem, e nenhuma curva, reta ou eixo atravessa um texto: afaste o rótulo para a área vazia.
 - Antes de mostrar algo no mesmo lugar, remova o anterior (`FadeOut` ou `ReplacementTransform`).
 - No máximo 6 elementos de texto ao mesmo tempo; `font_size` entre 26 e 48.
 
 ## Geometria correta
 - Calcule pontos com numpy, não a olho. Pontos têm 3 coordenadas: `np.array([x, y, 0])`.
-- Quadrado externo ao lado PQ de um triângulo com terceiro vértice R: `d = Q - P; n = np.array([-d[1], d[0], 0]); n = -n if np.dot(n, R - P) > 0 else n; Polygon(P, Q, Q + n, P + n)`.
+- Quadrado sobre o lado PQ de um triângulo com terceiro vértice R: `from fabrica_cena import quadrado_externo`; `quadrado_externo(P, Q, R, color=BLUE, fill_opacity=0.3)`.
+- Reta em gráfico (secante, tangente, função afim): `from fabrica_cena import reta`; `reta(axes, x0, y0, m, [xa, xb], color=RED)` passa por (x0, y0) com inclinação m. Nunca calcule as pontas à mão.
 - Rótulo de um lado: ponto médio deslocado para FORA da figura.
 - Confira que cada número está junto do objeto certo (área 9 no quadrado de lado 3).
 - Em gráficos, use `axes.c2p(x, y)` para posicionar e `axes.plot(lambda x: ..., x_range=[a, b])`; limite o domínio para a curva não sair dos eixos.

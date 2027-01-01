@@ -40,8 +40,8 @@ def arquivo_seguro(pasta, nome):
 def renderizar(pasta, codigo, qualidade="l", saida="rascunho", classe=None, prazo=240):
     pasta = Path(pasta)
     pasta.mkdir(parents=True, exist_ok=True)
-    for ext in ("json", "mp4", "png"):
-        (pasta / f"{saida}.{ext}").unlink(missing_ok=True)
+    for fim in (".json", ".mp4", ".png", "_meio.jpg", "_fim.jpg"):
+        (pasta / f"{saida}{fim}").unlink(missing_ok=True)
     (pasta / "cena.py").unlink(missing_ok=True)
     (pasta / "cena.py").write_text(codigo, encoding="utf-8")
     cod, log = rodar(pasta, "python", "/fabrica/executar.py", qualidade, saida, *([classe] if classe else []),

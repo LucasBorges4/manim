@@ -36,6 +36,15 @@ class Container(unittest.TestCase):
         self.assertEqual(tipos("self.add(Circle(1).shift(LEFT*4)); self.wait(0.2)"), {"tela_vazia", "desenho_pequeno"})
         self.assertEqual(tipos("self.add(Circle(2.2), Text('T').to_edge(UP)); self.wait(0.2)"), set())
 
+    def test_linha_sobre_texto_e_ajudantes(self):
+        r = render.renderizar(self.p, "from fabrica_cena import reta, quadrado_externo\n" + CENA +
+            "a = Axes([-1, 3], [-1, 5]); t = reta(a, 1, 1, 2, [0.5, 2])\n"
+            "        assert np.allclose(t.get_start(), a.c2p(0.5, 0)) and np.allclose(t.get_end(), a.c2p(2, 3))\n"
+            "        q = quadrado_externo(ORIGIN, RIGHT, UP); assert np.allclose(q.get_center(), [0.5, -0.5, 0])\n"
+            "        self.add(a, t, MathTex('abc').move_to(a.c2p(1, 1)), Text('livre').shift(LEFT*5+UP*2)); self.wait(0.2)")
+        self.assertTrue(r["ok"], r)
+        self.assertEqual([(p["tipo"], p["texto"]) for p in r["problemas"]], [("linha_sobre_texto", "abc")])
+
     def test_narracao_reserva_e_montagem(self):
         d = self.p / "cenas" / "1"
         cena = {"n": 1, "dados": {"titulo": "Título com ç", "falas": [

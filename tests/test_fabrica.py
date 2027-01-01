@@ -108,6 +108,9 @@ class OpenRouter(Base):
     def test_nunca_usa_modelo_pago(self):
         self.assertEqual(self.chamar(self.ok(), modelos=("caro/modelo", "b/b:free"))[1], ["b/b:free"])
 
+    def test_revisor_diferente_do_autor(self):
+        self.assertEqual(self.chamar(self.ok(), evitar="a/a:free")[1], ["b/b:free"])
+
     def test_limite_diario(self):
         with self.assertRaises(openrouter.CotaEsgotada) as c:
             self.chamar(self.http_erro(429, b"free-models-per-day"))

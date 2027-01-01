@@ -33,7 +33,9 @@ T_ROTEIRO = _funcao("entregar_roteiro", "Entrega o roteiro completo do vídeo.",
             "na_tela": {"type": "string", "description": "Resumo de até 8 palavras"},
             "formula": {"type": "string", "description": "LaTeX sem cifrões, ou vazio"}}}}}}})
 T_PARECER = _funcao("entregar_parecer", "Entrega o parecer técnico do roteiro.", correto={"type": "boolean"}, erros=LISTA)
-T_REVISAO = _funcao("entregar_revisao", "Entrega a revisão visual da cena.", aprovado={"type": "boolean"}, problemas=LISTA)
+T_REVISAO = _funcao("entregar_revisao", "Entrega a revisão visual da cena.",
+                     conferencias={**LISTA, "description": "Cada ponto, reta, curva, medida e rótulo: onde deveria estar, onde está, confere?"},
+                     aprovado={"type": "boolean"}, problemas=LISTA)
 T_CENA = _funcao("renderizar_cena", "Valida e renderiza o código completo da cena; devolve erros, problemas de layout "
                  "e a opinião do revisor visual. A cena termina quando voltar aprovada.", codigo=S)
 
@@ -135,30 +137,37 @@ def narrar(pasta, cena):
 
 
 # ---------- 3. Código da cena ----------
-def revisar_visual(v, cena, pasta):
-    """Um modelo com visão olha o mosaico de quadros. Devolve a lista de problemas."""
-    img = render.arquivo_seguro(pasta, "rascunho.png")
-    if not img:
-        return []
+def revisar_visual(v, cena, pasta, autor=""):
+    """Um modelo com visão confere os quadros. Devolve a lista de problemas; None se ninguém pôde revisar."""
+    imagens = []
+    for nome, tipo in (("rascunho.png", "png"), ("rascunho_meio.jpg", "jpeg"), ("rascunho_fim.jpg", "jpeg")):
+        arq = render.arquivo_seguro(pasta, nome)
+        if arq:
+            imagens.append({"type": "image_url", "image_url": {
+                "url": f"data:image/{tipo};base64," + base64.b64encode(arq.read_bytes()).decode()}})
+    if not imagens:
+        return None
     d = cena["dados"]
     try:
         msg, _ = openrouter.conversar("visao", [{"role": "user", "content": [
             {"type": "text", "text":
-             "Mosaico com 6 quadros, em ordem de tempo (esquerda para direita, cima para baixo), de uma cena de vídeo educativo. "
-             "Quadros podem pegar uma animação pela metade; isso não é defeito. Reprove SOMENTE por defeito grave e visível: "
-             "texto sobre texto, texto ilegível ou atravessado por linhas, elemento cortado pela borda, figura geométrica ou "
-             "gráfico errado, rótulo ou número no objeto errado, conta errada, ou tela quase vazia o tempo todo. "
-             "Descreva cada defeito dizendo o quadro, o elemento e a correção.\n"
+             "Imagens de uma cena de vídeo educativo: um mosaico com 6 quadros em ordem de tempo, depois o quadro do meio e o "
+             "quadro final ampliados. Primeiro preencha 'conferencias', item a item, sem supor que está certo: a reta passa pelos "
+             "pontos que deveria? a tangente toca a curva no ponto marcado? cada número, medida e rótulo está no objeto certo? "
+             "as contas fecham? a figura mostra o que a narração diz? Só depois decida.\n"
+             "Reprove por defeito real e visível: figura, gráfico ou conta errada; rótulo no objeto errado; texto sobreposto, "
+             "ilegível, cortado ou atravessado por linha; tela quase vazia o tempo todo. NÃO reprove por estilo, por quadros do "
+             "mosaico pegos no meio de uma transição, nem por diferença do visual previsto que não gere erro. "
+             "Em 'problemas', diga o elemento e a correção.\n"
              f"Cena: {d['titulo']}\nObjetivo: {d['objetivo']}\nVisual previsto: {d['visual']}\n"
-             f"Narração: {' | '.join(f['texto'] for f in d['falas'])}"},
-            {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(img.read_bytes()).decode()}}]}],
-            [T_REVISAO], v["id"], "entregar_revisao", max_tokens=8000, prazo=180, rodadas=2)
+             f"Narração: {' | '.join(f['texto'] for f in d['falas'])}"}, *imagens]}],
+            [T_REVISAO], v["id"], "entregar_revisao", max_tokens=16000, prazo=240, rodadas=2, evitar=autor)
     except openrouter.SemModelo:
         return None
     a = _args(msg)
     if a.get("aprovado") is True:
         return []
-    return [str(p)[:400] for p in a.get("problemas") or []][:6]
+    return [str(p)[:400] for p in a.get("problemas") or []][:6] or ["O revisor reprovou a cena sem detalhar."]
 
 
 def codigo_reserva(cena):
@@ -194,7 +203,7 @@ class Cena(CenaNarrada):
 '''
 
 
-def _avaliar(v, cena, pasta, codigo, n_render):
+def _avaliar(v, cena, pasta, codigo, n_render, autor=""):
     """Valida, renderiza e revisa. Devolve (resposta para o modelo, nota, avisos); nota None = não roda."""
     erros = validar(codigo, len(cena["dados"]["falas"]))
     if erros:
@@ -210,12 +219,12 @@ def _avaliar(v, cena, pasta, codigo, n_render):
     # Problemas medidos são baratos de corrigir: o revisor só olha quando acabam (ou na reta final).
     visual = []
     if not layout and not ritmo or n_render >= 3:
-        visual = revisar_visual(v, cena, pasta)
+        visual = revisar_visual(v, cena, pasta, autor)
     sem_revisao = visual is None
     avisos = layout + ritmo + (visual or []) + (["Cena sem revisão visual: nenhum modelo com visão respondeu."] if sem_revisao else [])
     nota = len(layout) + len(ritmo) + 2 * len(visual or [])
     # Sobreposição leve que o revisor viu e aceitou costuma ser proposital.
-    so_sobreposicao = not ritmo and all('"sobreposição"' in p for p in layout)
+    so_sobreposicao = not ritmo and all('"sobreposição"' in p or '"linha_sobre_texto"' in p for p in layout)
     aprovada = not visual and (nota == 0 or (n_render >= 3 and so_sobreposicao and not sem_revisao))
     return {"aprovada": aprovada, "duracao": r["duracao"], "problemas_de_layout": layout, "problemas_de_ritmo": ritmo,
             "revisor_visual": visual or [], "instrucao": "" if aprovada else "Corrija e chame renderizar_cena com o código completo."}, \
@@ -260,7 +269,7 @@ def programar(v, cena, pasta):
                 else:
                     codigo = re.sub(r"^```(?:python)?\n|\n```\s*$", "", args["codigo"].strip())
                     renders += 1
-                    resp, nota, avisos = _avaliar(v, cena, pasta, codigo, renders)
+                    resp, nota, avisos = _avaliar(v, cena, pasta, codigo, renders, modelo)
                     banco.mudar_cena(v["id"], n, renders=renders)
                     resumo = ("aprovada" if resp["aprovada"] else "não executou" if nota is None else f"{len(avisos)} problema(s)")
                     banco.evento(v["id"], f"Cena {n}, tentativa {renders} ({modelo}): {resumo}")

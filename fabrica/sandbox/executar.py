@@ -89,6 +89,7 @@ def auditar(cena):
                     problemas.setdefault(("forma", nome, round(e), round(b)), {
                         "tipo": "forma_cortada", "forma": nome,
                         "excesso": round(float(fora), 2), "instante": agora})
+    auditar_linhas(cena, agora)
     for i, (n1, a) in enumerate(itens):
         for n2, c in itens[i + 1:]:
             larg = min(a[1], c[1]) - max(a[0], c[0])
@@ -99,6 +100,28 @@ def auditar(cena):
             if menor > 0 and larg * alt / menor > 0.12:
                 problemas.setdefault(("sobre", n1, n2), {"tipo": "sobreposição",
                                      "textos": [n1, n2], "instante": agora})
+
+
+def auditar_linhas(cena, agora):
+    """Reta, eixo ou curva passando por dentro de um texto de outro objeto."""
+    grupos = [(list(_textos(m)), [f for f in m.get_family() if isinstance(f, (manim.Line, manim.ParametricFunction))
+               and len(f.points) and f.get_stroke_opacity() > 0.4 and f.get_stroke_width() > 1]
+               if not isinstance(m, manim.NumberPlane) else []) for m in cena.mobjects]
+    for i, (textos, _) in enumerate(grupos):
+        for t in textos:
+            e, d, b, c = _caixa(t)
+            mx, my = (d - e) * 0.1, (c - b) * 0.2
+            for j, (_, linhas) in enumerate(grupos):
+                if i == j:
+                    continue  # números do eixo, termos do próprio desenho
+                for ln in linhas:
+                    le, ld, lb, lc = _caixa(ln)
+                    if le > d or ld < e or lb > c or lc < b:
+                        continue
+                    pts = [ln.point_from_proportion(k / 150) for k in range(151)]
+                    if any(e + mx < p[0] < d - mx and b + my < p[1] < c - my for p in pts):
+                        problemas.setdefault(("linha", _rotulo(t)), {"tipo": "linha_sobre_texto", "texto": _rotulo(t),
+                                             "linha": type(ln).__name__, "instante": agora})
 
 
 def auditar_composicao():
@@ -154,6 +177,9 @@ def main():
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(origem), "-vf",
                         f"select='{quadros}',scale=640:-2,tile=2x3:padding=6",
                         "-frames:v", "1", str(TRAB / f"{saida}.png")], check=False)
+        for nome, f in (("meio", 0.5), ("fim", 0.98)):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{dur * f:.2f}", "-i", str(origem), "-frames:v", "1",
+                            "-q:v", "3", str(TRAB / f"{saida}_{nome}.jpg")], check=False)
         rel = {"ok": True, "duracao": round(dur, 2), "problemas": list(problemas.values())[:12],
                "atrasos": fabrica_cena.ATRASOS[:8]}
     except BaseException as e:  # inclui SystemExit vindo do código gerado
